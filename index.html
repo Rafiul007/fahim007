@@ -66,9 +66,7 @@
 
     <!-- FEATURED -->
     <section class="feature" id="work">
-      <a class="feature__media js-feature" href="" target="_blank" rel="noopener" data-cursor="View">
-        <img class="js-feature-img" alt="" />
-      </a>
+      <a class="feature__media js-feature" href="" target="_blank" rel="noopener"></a>
       <div class="feature__cap">
         <span class="label">(Latest)</span>
         <h2 class="feature__title js-feature-title"></h2>
@@ -188,6 +186,20 @@
     <span>Uttara, Dhaka — 23.87° N, 90.39° E</span>
     <a href="#top" class="js-top">Back to top ↑</a>
   </footer>
+
+  <div class="player" role="dialog" aria-modal="true" aria-labelledby="player-title" hidden>
+    <div class="player__bg js-player-close"></div>
+    <div class="player__box">
+      <div class="player__bar">
+        <span class="label"><i class="player__rec"></i><span id="player-title" class="js-player-title"></span></span>
+        <span class="player__actions">
+          <a class="label js-player-link" href="" target="_blank" rel="noopener">Full project ↗</a>
+          <button class="label player__close js-player-close" type="button">Close ✕</button>
+        </span>
+      </div>
+      <div class="player__frame"><iframe class="js-player-frame" title="Project video" allow="autoplay; fullscreen; picture-in-picture; encrypted-media"></iframe></div>
+    </div>
+  </div>
 
   <script type="module" src="/src/main.js"></script>
 </body>

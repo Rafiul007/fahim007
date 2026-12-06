@@ -2,7 +2,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import Lenis from 'lenis';
-import { featured, print, three, all } from './data.js';
+import { featured, print, three, all, embedUrl } from './data.js';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -13,22 +13,43 @@ const fine = matchMedia('(pointer: fine)').matches;
 const pad = (n) => String(n).padStart(2, '0');
 const BN = '০১২৩৪৫৬৭৮৯';
 const toBn = (n) => String(n).replace(/\d/g, (d) => BN[d]);
+const esc = (s) => s.replace(/"/g, '&quot;');
 
 /* ---------------------------------------------------------------- render */
 
+// Full image at its own aspect ratio; width/height attrs reserve space before load.
+function media(p, { eager = false } = {}) {
+  const v = p.video;
+  return `
+    <div class="media tile__media">
+      <img class="media__img" src="${p.img}" width="${p.w}" height="${p.h}" alt="${esc(p.title)} — ${esc(p.sub)}"
+        ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />
+      ${v ? `<span class="media__badge"><i></i>Video</span><span class="media__play" aria-hidden="true"></span>` : ''}
+    </div>`;
+}
+
+const videoAttrs = (p) =>
+  p.video ? `data-video="${p.video.type}:${p.video.id}" data-cursor="Play" aria-label="Play video: ${esc(p.title)}"` : 'data-cursor="View"';
+
 function tile(p, i, cls = 'tile') {
   return `
-    <a class="${cls} tile" href="${p.url}" target="_blank" rel="noopener" data-cursor="View">
-      <div class="tile__media"><img src="${p.img}" alt="${p.title} — ${p.sub}" loading="lazy" decoding="async" /></div>
-      <div class="tile__cap"><b><span class="tile__n">${pad(i + 1)}</span>${p.title}</b><span>${p.sub}</span></div>
+    <a class="${cls} tile" href="${p.url}" target="_blank" rel="noopener" data-title="${esc(p.title)}" ${videoAttrs(p)}>
+      ${media(p)}
+      <div class="tile__cap"><b><span class="tile__n">${pad(i + 1)}</span>${p.title}</b><span>${p.video ? 'Video · ' : ''}${p.sub}</span></div>
     </a>`;
 }
 
-// Hand-placed editorial grid: [grid-column, margin-top]
+// Hand-placed editorial grid, sized to each piece's orientation: [grid-column, margin-top]
 const layout = [
-  ['1 / 8', '0'], ['9 / 13', '22vh'], ['3 / 7', '0'],
-  ['8 / 13', '-6vh'], ['1 / 6', '4vh'], ['7 / 12', '18vh'],
-  ['2 / 9', '0'], ['10 / 13', '26vh'], ['5 / 11', '0'],
+  ['1 / 6', '0'],      // AI poster (portrait)
+  ['7 / 12', '18vh'],  // can (square)
+  ['2 / 6', '0'],      // burger (portrait)
+  ['8 / 13', '-4vh'],  // bangla (square)
+  ['1 / 5', '6vh'],    // black friday (portrait)
+  ['6 / 11', '20vh'],  // coffee (square)
+  ['3 / 12', '0'],     // can ads (landscape)
+  ['1 / 6', '0'],      // fast food (portrait)
+  ['7 / 12', '22vh'],  // independence (square)
 ];
 const printEl = $('.js-print');
 printEl.innerHTML = print.map((p, i) => tile(p, i)).join('');
@@ -43,19 +64,23 @@ $('.js-three-total').textContent = pad(three.length);
 
 $('.js-index').innerHTML = all.map((p, i) => `
   <li class="row">
-    <a href="${p.url}" target="_blank" rel="noopener" data-img="${p.img}">
+    <a href="${p.url}" target="_blank" rel="noopener" data-img="${p.img}" data-title="${esc(p.title)}" ${p.video ? `data-video="${p.video.type}:${p.video.id}"` : ''}>
       <span class="row__n">${pad(i + 1)}</span>
       <span class="row__t">${p.title}</span>
-      <span class="row__s">${p.sub}</span>
+      <span class="row__s">${p.video ? '<span class="row__v">▶ Video</span>' : ''}${p.sub}</span>
       <span class="row__a">→</span>
     </a>
   </li>`).join('');
-$('.js-index-total').textContent = `${all.length} projects on Behance`;
+const vidCount = all.filter((p) => p.video).length;
+$('.js-index-total').textContent = `${all.length} projects · ${vidCount} films`;
 
 const fl = $('.js-feature');
 fl.href = featured.url;
-$('.js-feature-img').src = featured.img;
-$('.js-feature-img').alt = `${featured.title} — ${featured.sub}`;
+fl.dataset.title = featured.title;
+fl.dataset.video = `${featured.video.type}:${featured.video.id}`;
+fl.dataset.cursor = 'Play';
+fl.setAttribute('aria-label', `Play video: ${featured.title}`);
+fl.innerHTML = media(featured, { eager: true }).replace('</div>', '<span class="feature__watch">Watch the TVC</span></div>');
 $('.js-feature-title').textContent = featured.title;
 $('.js-feature-sub').textContent = featured.sub;
 $('.js-feature-tags').innerHTML = featured.tags.map((t) => `<li>${t}</li>`).join('');
@@ -75,7 +100,7 @@ function fitHero() {
   const avail = word.parentElement.clientWidth;
   word.style.fontSize = '100px';
   const w = word.getBoundingClientRect().width;
-  word.style.fontSize = `${(100 * avail) / w * 0.995}px`;
+  word.style.fontSize = `${((100 * avail) / w) * 0.995}px`;
 }
 fitHero();
 
@@ -83,7 +108,7 @@ fitHero();
 
 let lenis;
 if (!reduce) {
-  lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 1 });
+  lenis = new Lenis({ lerp: 0.09 });
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add((t) => lenis.raf(t * 1000));
   gsap.ticker.lagSmoothing(0);
@@ -101,9 +126,50 @@ $$('a[href^="#"]').forEach((a) =>
   }),
 );
 
+/* ---------------------------------------------------------------- video player */
+
+const player = $('.player');
+const frame = $('.js-player-frame');
+let lastFocus = null;
+
+function openVideo(trigger) {
+  const [type, id] = trigger.dataset.video.split(':');
+  lastFocus = trigger;
+  $('.js-player-title').textContent = trigger.dataset.title;
+  $('.js-player-link').href = trigger.href;
+  frame.src = embedUrl({ type, id });
+  player.hidden = false;
+  lenis?.stop();
+  document.documentElement.style.overflow = 'hidden';
+  gsap.fromTo('.player__bg', { opacity: 0 }, { opacity: 1, duration: 0.4 });
+  gsap.fromTo('.player__box', { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: 'expo.out' });
+  $('.player__close').focus();
+}
+
+function closeVideo() {
+  if (player.hidden) return;
+  gsap.to('.player__box', { y: 24, opacity: 0, duration: 0.3, ease: 'power2.in' });
+  gsap.to('.player__bg', {
+    opacity: 0, duration: 0.35, delay: 0.05,
+    onComplete: () => {
+      player.hidden = true;
+      frame.src = 'about:blank';
+      document.documentElement.style.overflow = '';
+      lenis?.start();
+      lastFocus?.focus({ preventScroll: true });
+    },
+  });
+}
+
+document.addEventListener('click', (e) => {
+  const v = e.target.closest('[data-video]');
+  if (v) { e.preventDefault(); openVideo(v); return; }
+  if (e.target.closest('.js-player-close')) closeVideo();
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeVideo(); });
+
 /* ---------------------------------------------------------------- theme flip */
 
-// Created after the 3D pin so its positions include the pin spacer.
 // The pin lives inside .three, so .three's own height includes the spacer.
 const themeFlip = () => {
   let zones = [];
@@ -115,7 +181,13 @@ const themeFlip = () => {
   }
 };
 
-/* ---------------------------------------------------------------- reduced motion exit */
+// Images are sized by attributes, but refresh once everything has loaded to be exact.
+let refreshQueued;
+const queueRefresh = () => { clearTimeout(refreshQueued); refreshQueued = setTimeout(() => ScrollTrigger.refresh(), 200); };
+$$('img').forEach((img) => { if (!img.complete) img.addEventListener('load', queueRefresh, { once: true }); });
+addEventListener('load', queueRefresh);
+
+/* ---------------------------------------------------------------- start */
 
 if (reduce) {
   document.body.classList.remove('is-loading');
@@ -128,21 +200,13 @@ if (reduce) {
 function start() {
   fitHero();
 
-  const chars = SplitText.create(word, { type: 'chars', charsClass: 'char' }).chars;
-  const intro = SplitText.create('.js-lines', { type: 'lines', mask: 'lines' }).lines;
-
-  gsap.set(chars, { yPercent: 115, rotate: 4 });
-  gsap.set('.js-hero-bn', { scale: 0.4, rotate: -30, autoAlpha: 0 });
-  gsap.set(intro, { yPercent: 110 });
-  gsap.set(['.hero__meta', '.hero__list li', '.hero__scroll', '.nav'], { autoAlpha: 0, y: 12 });
-
-  /* 3D: horizontal pinned track on desktop — created first so later triggers account for its spacer */
+  /* 3D: horizontal pinned track on desktop — created first so later triggers include its spacer */
   const mm = gsap.matchMedia();
   mm.add('(min-width: 761px)', () => {
     const track = $('.js-three');
     const idx = $('.js-three-idx');
-    const dist = () => track.scrollWidth - innerWidth;
-    const move = gsap.to(track, {
+    const dist = () => Math.max(0, track.scrollWidth - innerWidth);
+    gsap.to(track, {
       x: () => -dist(), ease: 'none',
       scrollTrigger: {
         trigger: '.three__pin', start: 'top top', end: () => `+=${dist()}`,
@@ -150,25 +214,25 @@ function start() {
         onUpdate: (st) => (idx.textContent = pad(Math.min(three.length, 1 + Math.floor(st.progress * three.length)))),
       },
     });
-    $$('.card').forEach((card) => {
-      gsap.fromTo($('img', card), { xPercent: -6 }, {
-        xPercent: 6, ease: 'none',
-        scrollTrigger: { trigger: card, containerAnimation: move, start: 'left right', end: 'right left', scrub: true },
-      });
-    });
   });
   themeFlip();
 
-  /* loader */
+  const chars = SplitText.create(word, { type: 'chars', charsClass: 'char' }).chars;
+  const intro = SplitText.create('.js-lines', { type: 'lines', mask: 'lines', autoSplit: true }).lines;
+
+  gsap.set(chars, { yPercent: 115, rotate: 4 });
+  gsap.set('.js-hero-bn', { scale: 0.4, rotate: -30, autoAlpha: 0 });
+  gsap.set(intro, { yPercent: 110 });
+  gsap.set(['.hero__meta', '.hero__list li', '.hero__scroll', '.nav'], { autoAlpha: 0, y: 12 });
+  gsap.set('.loader', { clipPath: 'inset(0% 0% 0% 0%)' });
+
+  /* loader → hero intro */
   const count = $('.js-count');
   const c = { v: 0 };
-  const tl = gsap.timeline({ defaults: { ease: 'expo.inOut' } });
-  tl.to(c, {
-    v: 100, duration: 1.9, ease: 'power3.inOut',
-    onUpdate: () => (count.textContent = toBn(pad(Math.round(c.v)))),
-  })
+  gsap.timeline({ defaults: { ease: 'expo.inOut' } })
+    .to(c, { v: 100, duration: 1.9, ease: 'power3.inOut', onUpdate: () => (count.textContent = toBn(pad(Math.round(c.v)))) })
     .to('.loader__bar i', { scaleX: 1, duration: 1.9, ease: 'power3.inOut' }, 0)
-    .to('.loader', { clipPath: 'inset(0 0 100% 0)', duration: 1.1 }, '+=0.15')
+    .to('.loader', { clipPath: 'inset(0% 0% 100% 0%)', duration: 1.1 }, '+=0.15')
     .add(() => {
       document.body.classList.remove('is-loading');
       $('.loader').remove();
@@ -178,56 +242,48 @@ function start() {
     .to('.js-hero-bn', { scale: 1, rotate: -6, autoAlpha: 1, duration: 1.1, ease: 'back.out(1.6)' }, '-=0.8')
     .to(intro, { yPercent: 0, duration: 1, stagger: 0.08, ease: 'expo.out' }, '-=0.9')
     .to(['.nav', '.hero__meta', '.hero__list li', '.hero__scroll'], { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.05, ease: 'power3.out' }, '-=0.9');
-  gsap.set('.loader', { clipPath: 'inset(0 0 0% 0)' });
 
-  /* hero scroll-out: letters drift apart at different rates */
+  /* hero scroll-out. Uses `y`/`x` — separate from the intro's yPercent/rotate —
+     so the scrubbed tween never captures half-finished intro values. */
   const drift = [-0.9, 0.35, -1.4, 0.6, -0.5];
-  gsap.to(chars, {
-    yPercent: (i) => drift[i % drift.length] * 40,
-    ease: 'none',
-    scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.6 },
-  });
-  gsap.to('.js-hero-bn', {
-    rotate: 8, xPercent: -40, ease: 'none',
-    scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.6 },
+  const heroST = { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.6 };
+  gsap.fromTo(chars, { y: 0 }, { y: (i) => drift[i % drift.length] * word.offsetHeight * 0.4, ease: 'none', scrollTrigger: heroST });
+  gsap.fromTo('.js-hero-bn', { x: 0 }, { x: () => -innerWidth * 0.06, ease: 'none', scrollTrigger: { ...heroST } });
+
+  /* featured: whole frame scales up to full width — the image is never cropped */
+  gsap.fromTo('.js-feature', { scale: 0.62 }, {
+    scale: 1, ease: 'none',
+    scrollTrigger: { trigger: '.feature', start: 'top 90%', end: 'top 15%', scrub: 0.8 },
   });
 
-  /* featured: frame opens to full bleed */
-  gsap.to('.js-feature', {
-    clipPath: 'inset(0% 0% 0% 0%)', ease: 'none',
-    scrollTrigger: { trigger: '.feature', start: 'top 85%', end: 'top 10%', scrub: 0.8 },
-  });
-  gsap.fromTo('.js-feature-img', { scale: 1.35, yPercent: -12 }, {
-    scale: 1, yPercent: 0, ease: 'none',
-    scrollTrigger: { trigger: '.feature', start: 'top bottom', end: 'bottom top', scrub: 0.8 },
-  });
-
-  /* statement: words light up as you read */
-  const words = SplitText.create('.js-reveal-words', { type: 'words', wordsClass: 'word' }).words;
-  gsap.fromTo(words, { opacity: 0.14 }, {
-    opacity: 1, stagger: 0.1, ease: 'none',
-    scrollTrigger: { trigger: '.statement', start: 'top 70%', end: 'bottom 75%', scrub: true },
+  /* statement: words light up as you read (re-split on resize) */
+  SplitText.create('.js-reveal-words', {
+    type: 'words', wordsClass: 'word', autoSplit: true,
+    onSplit: (self) => gsap.fromTo(self.words, { opacity: 0.14 }, {
+      opacity: 1, stagger: 0.1, ease: 'none',
+      scrollTrigger: { trigger: '.statement', start: 'top 70%', end: 'bottom 75%', scrub: true },
+    }),
   });
 
-  /* section heads */
+  /* section heads (re-split on resize so masks match new line breaks) */
   $$('.js-split-head').forEach((h) => {
-    const lines = SplitText.create(h, { type: 'lines', mask: 'lines' }).lines;
-    gsap.from(lines, {
-      yPercent: 105, duration: 1.2, stagger: 0.1, ease: 'expo.out',
-      scrollTrigger: { trigger: h, start: 'top 85%' },
+    SplitText.create(h, {
+      type: 'lines', mask: 'lines', autoSplit: true,
+      onSplit: (self) => gsap.from(self.lines, {
+        yPercent: 105, duration: 1.2, stagger: 0.1, ease: 'expo.out',
+        scrollTrigger: { trigger: h, start: 'top 85%', once: true },
+      }),
     });
   });
 
-  /* print tiles: wipe in + inner parallax */
-  $$('.print .tile').forEach((t) => {
-    const media = $('.tile__media', t);
-    const img = $('img', t);
-    gsap.from(media, {
-      clipPath: 'inset(100% 0% 0% 0%)', duration: 1.3, ease: 'expo.inOut',
-      scrollTrigger: { trigger: t, start: 'top 88%' },
+  /* print tiles: wipe in (ends fully uncropped), gentle drift of the whole tile */
+  $$('.print .tile').forEach((t, i) => {
+    gsap.from($('.tile__media', t), {
+      clipPath: 'inset(100% 0% 0% 0%)', duration: 1.3, ease: 'expo.inOut', clearProps: 'clipPath',
+      scrollTrigger: { trigger: t, start: 'top 88%', once: true },
     });
-    gsap.fromTo(img, { yPercent: -15 }, {
-      yPercent: 0, ease: 'none',
+    gsap.fromTo(t, { y: 0 }, {
+      y: i % 2 ? -60 : -20, ease: 'none',
       scrollTrigger: { trigger: t, start: 'top bottom', end: 'bottom top', scrub: true },
     });
   });
@@ -235,15 +291,13 @@ function start() {
   /* index rows */
   gsap.from('.row', {
     yPercent: 60, autoAlpha: 0, duration: 0.9, stagger: 0.04, ease: 'power3.out',
-    scrollTrigger: { trigger: '.index__list', start: 'top 80%' },
+    scrollTrigger: { trigger: '.index__list', start: 'top 80%', once: true },
   });
 
   /* capabilities */
-  $$('.cap').forEach((cap, i) => {
-    gsap.from(cap.children, {
-      y: 30, autoAlpha: 0, duration: 1, stagger: 0.06, delay: i * 0.08, ease: 'power3.out',
-      scrollTrigger: { trigger: '.caps__cols', start: 'top 80%' },
-    });
+  gsap.from($$('.cap').map((c) => [...c.children]).flat(), {
+    y: 30, autoAlpha: 0, duration: 1, stagger: 0.03, ease: 'power3.out',
+    scrollTrigger: { trigger: '.caps__cols', start: 'top 80%', once: true },
   });
 
   /* marquee: loops, speed follows scroll velocity */
@@ -258,12 +312,11 @@ function start() {
   /* contact */
   gsap.from('.contact__mail span', {
     yPercent: 100, autoAlpha: 0, duration: 1.1, stagger: 0.08, ease: 'expo.out',
-    scrollTrigger: { trigger: '.contact__mail', start: 'top 90%' },
+    scrollTrigger: { trigger: '.contact__mail', start: 'top 90%', once: true },
   });
 
   if (fine) pointerFX();
-
-  addEventListener('load', () => ScrollTrigger.refresh());
+  ScrollTrigger.refresh();
 }
 
 /* ---------------------------------------------------------------- pointer */
@@ -276,6 +329,7 @@ function pointerFX() {
 
   const prev = $('.preview');
   const pimg = $('img', prev);
+  gsap.set(prev, { xPercent: -50, yPercent: -50 });
   const px = gsap.quickTo(prev, 'x', { duration: 0.7, ease: 'power3' });
   const py = gsap.quickTo(prev, 'y', { duration: 0.7, ease: 'power3' });
   const pr = gsap.quickTo(prev, 'rotate', { duration: 0.7, ease: 'power3' });
@@ -285,18 +339,19 @@ function pointerFX() {
     gsap.set(cur, { opacity: 1 });
     cx(e.clientX); cy(e.clientY);
     px(e.clientX); py(e.clientY);
-    pr(gsap.utils.clamp(-12, 12, (e.clientX - lastX) * 0.6));
+    pr(gsap.utils.clamp(-10, 10, (e.clientX - lastX) * 0.5));
     lastX = e.clientX;
   });
 
+  // Cursor grows via scale (transform only) rather than animating layout.
   $$('[data-cursor]').forEach((el) => {
     el.addEventListener('mouseenter', () => {
       label.textContent = el.dataset.cursor;
-      gsap.to(cur, { width: 84, height: 84, margin: '-42px 0 0 -42px', duration: 0.5, ease: 'expo.out' });
+      gsap.to(cur, { scale: 1, duration: 0.5, ease: 'expo.out', overwrite: 'auto' });
       gsap.to(label, { opacity: 1, duration: 0.3, delay: 0.1 });
     });
     el.addEventListener('mouseleave', () => {
-      gsap.to(cur, { width: 10, height: 10, margin: '-5px 0 0 -5px', duration: 0.5, ease: 'expo.out' });
+      gsap.to(cur, { scale: 0.12, duration: 0.5, ease: 'expo.out', overwrite: 'auto' });
       gsap.to(label, { opacity: 0, duration: 0.15 });
     });
   });
@@ -312,8 +367,8 @@ function pointerFX() {
   });
   $$('.row a', list).forEach((a) =>
     a.addEventListener('mouseenter', () => {
-      if (!pimg.src.endsWith(a.dataset.img)) pimg.src = a.dataset.img;
-      gsap.fromTo(pimg, { scale: 1.2 }, { scale: 1, duration: 0.8, ease: 'expo.out' });
+      if (pimg.getAttribute('src') !== a.dataset.img) pimg.src = a.dataset.img;
+      gsap.fromTo(pimg, { opacity: 0.4 }, { opacity: 1, duration: 0.5 });
     }),
   );
 
@@ -329,7 +384,10 @@ function pointerFX() {
 /* ---------------------------------------------------------------- resize */
 
 let rz;
+let lastW = innerWidth;
 addEventListener('resize', () => {
+  if (innerWidth === lastW) return; // ignore mobile URL-bar height changes
+  lastW = innerWidth;
   clearTimeout(rz);
   rz = setTimeout(() => { fitHero(); ScrollTrigger.refresh(); }, 150);
 });
