@@ -177,13 +177,13 @@ body.is-acid .nav { mix-blend-mode: normal; color: var(--ink); }
   margin-left: -.04em;
 }
 .hero__word .char { display: inline-block; will-change: transform; }
-.hero__bn {
-  position: absolute; right: 1%; bottom: -34%;
-  font-family: var(--bn); font-weight: 900; line-height: 1;
-  font-size: 12.5vw; color: var(--accent);
-  transform: rotate(-6deg);
-  pointer-events: none;
+.hero__role {
+  display: block; width: max-content; max-width: 100%; margin-top: .55em;
+  font-size: clamp(20px, 2.6vw, 46px); line-height: 1; letter-spacing: -.02em;
+  font-weight: 700; font-variation-settings: 'wdth' 100;
+  color: var(--paper);
 }
+.hero__role em { color: var(--accent); font-weight: 300; font-variation-settings: 'wdth' 62; }
 
 .hero__foot {
   display: grid; grid-template-columns: 5fr 3fr 2fr; gap: var(--g); align-items: end;
@@ -200,7 +200,7 @@ body.is-acid .nav { mix-blend-mode: normal; color: var(--ink); }
   .hero { padding-top: calc(var(--g) * 5); }
   .hero__foot { grid-template-columns: 1fr; }
   .hero__scroll { display: none; }
-  .hero__bn { font-size: 15vw; bottom: -40%; }
+  .hero__role { font-size: 6vw; }
 }
 
 /* line mask helper (SplitText) */

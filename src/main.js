@@ -96,8 +96,10 @@ setInterval(tick, 15000);
 /* ---------------------------------------------------------------- hero fit */
 
 const word = $('.js-hero-word');
+// Desktop: the name takes ~58% of the width (left), leaving the right side for Fahim.
+const deskMQ = matchMedia('(min-width: 1024px) and (min-aspect-ratio: 1/1)');
 function fitHero() {
-  const avail = word.parentElement.clientWidth;
+  const avail = word.parentElement.clientWidth * (deskMQ.matches ? 0.58 : 1);
   word.style.fontSize = '100px';
   const w = word.getBoundingClientRect().width;
   word.style.fontSize = `${((100 * avail) / w) * 0.995}px`;
@@ -115,23 +117,11 @@ const FACE = {
 const tallMQ = matchMedia('(max-aspect-ratio: 4/5)');
 
 // Size and place the photo from the real layout so the type never covers the face.
-// Landscape: face goes in the clear space above "FAHIM". Portrait: between the name and the intro.
-function placeHero() {
-  const hero = $('.hero');
-  const img = $('.hero__bg img');
-  if (!hero || !img) return;
-  const tall = tallMQ.matches;
-  const f = tall ? FACE.tall : FACE.wide;
-  const W = hero.clientWidth;
-  const H = hero.clientHeight;
-  const name = $('.hero__name');
-  const bn = $('.js-hero-bn');
-  const foot = $('.hero__foot');
-  const pad = Math.max(12, H * 0.02);
+// Landscape: beside the name when there's room (desktop), otherwise above it.
+// Portrait: between the name and the intro.
+const FACE_HALF_W = { wide: 200, tall: 230 }; // half face width incl. hair/ears, in image px
 
-  const top = tall ? name.offsetTop + Math.max(name.offsetHeight, (bn.offsetTop + bn.offsetHeight) * 0.85) + pad : 0;
-  const bottom = (tall ? foot.offsetTop : name.offsetTop) - pad;
-
+function solveHero(f, W, H, top, bottom, tall) {
   const cover = Math.max(W / f.iw, H / f.ih);
   const fit = Math.max(0, bottom - top) / (f.y1 - f.y0);
   const s = Math.max(Math.min(cover, fit), (W * 0.45) / f.iw);
@@ -148,11 +138,39 @@ function placeHero() {
   let x;
   if (w >= W) x = Math.min(0, Math.max(W - w, W * f.at - f.cx * s));
   else x = tall ? (W - w) / 2 : W - w;
+  return { s, w, h, x, y };
+}
 
-  Object.assign(img.style, { width: `${w}px`, height: `${h}px`, left: `${x}px`, top: `${y}px`, right: 'auto' });
+function placeHero() {
+  const hero = $('.hero');
+  const img = $('.hero__bg img');
+  if (!hero || !img) return;
+  const tall = tallMQ.matches;
+  const f = tall ? FACE.tall : FACE.wide;
+  const W = hero.clientWidth;
+  const H = hero.clientHeight;
+  const name = $('.hero__name');
+  const foot = $('.hero__foot');
+  const pad = Math.max(12, H * 0.02);
+  let r;
+
+  if (tall) {
+    r = solveHero(f, W, H, name.offsetTop + name.offsetHeight + pad, foot.offsetTop - pad, true);
+  } else {
+    // try the face beside the name (down to the intro row) …
+    const hr = hero.getBoundingClientRect();
+    const typeRight = Math.max(word.getBoundingClientRect().right, $('.js-hero-role').getBoundingClientRect().right) - hr.left;
+    r = solveHero(f, W, H, 0, foot.offsetTop - pad, false);
+    const faceLeft = r.x + (f.cx - FACE_HALF_W.wide) * r.s;
+    // … and if it would touch the type, keep it above the name instead
+    if (faceLeft < typeRight + pad) r = solveHero(f, W, H, 0, name.offsetTop - pad, false);
+  }
+
+  Object.assign(img.style, { width: `${r.w}px`, height: `${r.h}px`, left: `${r.x}px`, top: `${r.y}px`, right: 'auto' });
 }
 fitHero();
 tallMQ.addEventListener('change', fitHero);
+deskMQ.addEventListener('change', fitHero);
 
 /* ---------------------------------------------------------------- smooth scroll */
 
@@ -271,7 +289,7 @@ function start() {
   const intro = SplitText.create('.js-lines', { type: 'lines', mask: 'lines', autoSplit: true }).lines;
 
   gsap.set(chars, { yPercent: 115, rotate: 4 });
-  gsap.set('.js-hero-bn', { scale: 0.4, rotate: -30, autoAlpha: 0 });
+  gsap.set('.js-hero-role', { autoAlpha: 0, y: 24 });
   gsap.set(intro, { yPercent: 110 });
   gsap.set(['.hero__meta', '.hero__list li', '.hero__scroll', '.nav'], { autoAlpha: 0, y: 12 });
   gsap.set('.loader', { clipPath: 'inset(0% 0% 0% 0%)' });
@@ -291,7 +309,7 @@ function start() {
     })
     .to('.js-hero-pic', { autoAlpha: 1, y: 0, duration: 2, ease: 'power2.out' }, '-=0.9')
     .to(chars, { yPercent: 0, rotate: 0, duration: 1.3, stagger: 0.06, ease: 'expo.out' }, '-=1.5')
-    .to('.js-hero-bn', { scale: 1, rotate: -6, autoAlpha: 1, duration: 1.1, ease: 'back.out(1.6)' }, '-=0.8')
+    .to('.js-hero-role', { autoAlpha: 1, y: 0, duration: 1, ease: 'expo.out' }, '-=0.8')
     .to(intro, { yPercent: 0, duration: 1, stagger: 0.08, ease: 'expo.out' }, '-=0.9')
     .to(['.nav', '.hero__meta', '.hero__list li', '.hero__scroll'], { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.05, ease: 'power3.out' }, '-=0.9');
 
@@ -300,7 +318,6 @@ function start() {
   const drift = [-0.9, 0.35, -1.4, 0.6, -0.5];
   const heroST = { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.6 };
   gsap.fromTo(chars, { y: 0 }, { y: (i) => drift[i % drift.length] * word.offsetHeight * 0.4, ease: 'none', scrollTrigger: heroST });
-  gsap.fromTo('.js-hero-bn', { x: 0 }, { x: () => -innerWidth * 0.06, ease: 'none', scrollTrigger: { ...heroST } });
   // photo sinks slower than the page (on the <img>, so it never fights the intro on <picture>)
   gsap.fromTo('.hero__bg img', { yPercent: 0 }, { yPercent: 22, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
 
