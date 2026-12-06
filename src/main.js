@@ -170,14 +170,14 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') closeVideo(); });
 
 /* ---------------------------------------------------------------- theme flip */
 
-// The pin lives inside .three, so .three's own height includes the spacer.
+// Sections marked data-theme="acid" flip the page to the lime palette.
 const themeFlip = () => {
   let zones = [];
-  zones = $$('[data-theme="ink"]').map((el) =>
+  zones = $$('[data-theme="acid"]').map((el) =>
     ScrollTrigger.create({ trigger: el, start: 'top 55%', end: 'bottom 45%', onToggle: sync }),
   );
   function sync() {
-    document.body.classList.toggle('is-ink', zones.some((z) => z.isActive));
+    document.body.classList.toggle('is-acid', zones.some((z) => z.isActive));
   }
 };
 

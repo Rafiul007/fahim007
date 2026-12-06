@@ -1,4 +1,4 @@
-﻿// Images are the project's own full artwork (not Behance's cropped covers),
+// Images are the project's own full artwork (not Behance's cropped covers),
 // with their real pixel sizes so the layout never shifts or crops.
 const G = 'https://www.behance.net/gallery/';
 const M = 'https://mir-s3-cdn-cf.behance.net/project_modules/';
