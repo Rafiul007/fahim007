@@ -101,8 +101,58 @@ function fitHero() {
   word.style.fontSize = '100px';
   const w = word.getBoundingClientRect().width;
   word.style.fontSize = `${((100 * avail) / w) * 0.995}px`;
+  placeHero();
+}
+
+/* ---------------------------------------------------------------- hero photo placement */
+
+// Face box in each source image's own pixels (hair top → chin) and its horizontal centre.
+// `at` = where that centre should land across the screen.
+const FACE = {
+  wide: { iw: 2000, ih: 1116, y0: 50, y1: 610, cx: 1535, at: 0.72 },
+  tall: { iw: 1116, ih: 2000, y0: 720, y1: 1330, cx: 580, at: 0.5 },
+};
+const tallMQ = matchMedia('(max-aspect-ratio: 4/5)');
+
+// Size and place the photo from the real layout so the type never covers the face.
+// Landscape: face goes in the clear space above "FAHIM". Portrait: between the name and the intro.
+function placeHero() {
+  const hero = $('.hero');
+  const img = $('.hero__bg img');
+  if (!hero || !img) return;
+  const tall = tallMQ.matches;
+  const f = tall ? FACE.tall : FACE.wide;
+  const W = hero.clientWidth;
+  const H = hero.clientHeight;
+  const name = $('.hero__name');
+  const bn = $('.js-hero-bn');
+  const foot = $('.hero__foot');
+  const pad = Math.max(12, H * 0.02);
+
+  const top = tall ? name.offsetTop + Math.max(name.offsetHeight, (bn.offsetTop + bn.offsetHeight) * 0.85) + pad : 0;
+  const bottom = (tall ? foot.offsetTop : name.offsetTop) - pad;
+
+  const cover = Math.max(W / f.iw, H / f.ih);
+  const fit = Math.max(0, bottom - top) / (f.y1 - f.y0);
+  const s = Math.max(Math.min(cover, fit), (W * 0.45) / f.iw);
+  const w = f.iw * s;
+  const h = f.ih * s;
+
+  // vertical: centre the face in the clear band
+  let y = (top + bottom) / 2 - ((f.y0 + f.y1) / 2) * s;
+  y = tall
+    ? Math.min(Math.max(y, Math.min(0, H - h)), Math.max(0, H - h))
+    : Math.min(0, y); // wide: may crop the top (hair under the nav), never leaves a gap above
+
+  // horizontal: fill the width when it can, otherwise hug the right edge (left side fades out)
+  let x;
+  if (w >= W) x = Math.min(0, Math.max(W - w, W * f.at - f.cx * s));
+  else x = tall ? (W - w) / 2 : W - w;
+
+  Object.assign(img.style, { width: `${w}px`, height: `${h}px`, left: `${x}px`, top: `${y}px`, right: 'auto' });
 }
 fitHero();
+tallMQ.addEventListener('change', fitHero);
 
 /* ---------------------------------------------------------------- smooth scroll */
 
@@ -407,7 +457,7 @@ function pointerFX() {
 let rz;
 let lastW = innerWidth;
 addEventListener('resize', () => {
-  if (innerWidth === lastW) return; // ignore mobile URL-bar height changes
+  if (!fine && innerWidth === lastW) return; // touch: ignore URL-bar height changes
   lastW = innerWidth;
   clearTimeout(rz);
   rz = setTimeout(() => { fitHero(); ScrollTrigger.refresh(); }, 150);
