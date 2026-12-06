@@ -225,6 +225,7 @@ function start() {
   gsap.set(intro, { yPercent: 110 });
   gsap.set(['.hero__meta', '.hero__list li', '.hero__scroll', '.nav'], { autoAlpha: 0, y: 12 });
   gsap.set('.loader', { clipPath: 'inset(0% 0% 0% 0%)' });
+  gsap.set('.js-hero-pic', { autoAlpha: 0, y: 40 });
 
   /* loader → hero intro */
   const count = $('.js-count');
@@ -238,7 +239,8 @@ function start() {
       $('.loader').remove();
       lenis.start();
     })
-    .to(chars, { yPercent: 0, rotate: 0, duration: 1.3, stagger: 0.06, ease: 'expo.out' }, '-=0.55')
+    .to('.js-hero-pic', { autoAlpha: 1, y: 0, duration: 2, ease: 'power2.out' }, '-=0.9')
+    .to(chars, { yPercent: 0, rotate: 0, duration: 1.3, stagger: 0.06, ease: 'expo.out' }, '-=1.5')
     .to('.js-hero-bn', { scale: 1, rotate: -6, autoAlpha: 1, duration: 1.1, ease: 'back.out(1.6)' }, '-=0.8')
     .to(intro, { yPercent: 0, duration: 1, stagger: 0.08, ease: 'expo.out' }, '-=0.9')
     .to(['.nav', '.hero__meta', '.hero__list li', '.hero__scroll'], { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.05, ease: 'power3.out' }, '-=0.9');
@@ -249,6 +251,8 @@ function start() {
   const heroST = { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.6 };
   gsap.fromTo(chars, { y: 0 }, { y: (i) => drift[i % drift.length] * word.offsetHeight * 0.4, ease: 'none', scrollTrigger: heroST });
   gsap.fromTo('.js-hero-bn', { x: 0 }, { x: () => -innerWidth * 0.06, ease: 'none', scrollTrigger: { ...heroST } });
+  // photo sinks slower than the page (on the <img>, so it never fights the intro on <picture>)
+  gsap.fromTo('.hero__bg img', { yPercent: 0 }, { yPercent: 22, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
 
   /* featured: whole frame scales up to full width — the image is never cropped */
   gsap.fromTo('.js-feature', { scale: 0.62 }, {

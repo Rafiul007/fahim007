@@ -122,9 +122,35 @@ body.is-acid .nav { mix-blend-mode: normal; color: var(--ink); }
 /* ---------- hero ---------- */
 .hero {
   min-height: 100svh;
-  display: flex; flex-direction: column; justify-content: space-between;
+  display: flex; flex-direction: column; justify-content: flex-start;
   padding: calc(var(--g) * 4) var(--g) var(--g);
-  position: relative;
+  position: relative; overflow: hidden; isolation: isolate;
+}
+.hero > :not(.hero__bg) { position: relative; z-index: 1; }
+
+/* Full-screen portrait. Both art-directed images were shot with empty dark space
+   for the type, so cover-fit is anchored to keep Fahim's face in frame. */
+.hero__bg { position: absolute; inset: 0; z-index: 0; background: var(--ink); }
+.hero__bg picture, .hero__bg img { display: block; width: 100%; height: 100%; }
+.hero__bg img { object-fit: cover; object-position: 78% 30%; will-change: transform; }
+.hero__bg::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(to top, var(--ink) 0%, rgba(14, 14, 12, .82) 22%, rgba(14, 14, 12, 0) 55%),
+    linear-gradient(to right, rgba(14, 14, 12, .55) 0%, rgba(14, 14, 12, 0) 45%);
+}
+.hero__name { margin-top: auto !important; }
+
+@media (max-aspect-ratio: 4/5) {
+  .hero__bg img { object-position: 50% 100%; }
+  .hero__bg::after {
+    background:
+      linear-gradient(to top, var(--ink) 0%, rgba(14, 14, 12, .85) 26%, rgba(14, 14, 12, 0) 52%);
+  }
+  /* name sits in the empty dark sky above his head; copy at the bottom */
+  .hero__name { margin-top: 8vh !important; }
+  .hero__foot { margin-top: auto; }
+  .hero__list { display: none; }
 }
 .hero__meta { display: flex; justify-content: space-between; gap: 1rem; }
 .hero__avail { display: inline-flex; align-items: center; gap: .6em; }

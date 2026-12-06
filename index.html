@@ -40,6 +40,12 @@
   <main id="top">
     <!-- HERO -->
     <section class="hero">
+      <div class="hero__bg" aria-hidden="true">
+        <picture class="js-hero-pic">
+          <source media="(max-aspect-ratio: 4/5)" srcset="/hero-portrait.jpg" width="1116" height="2000" />
+          <img src="/hero-wide.jpg" width="2000" height="1116" alt="" fetchpriority="high" decoding="async" />
+        </picture>
+      </div>
       <div class="hero__meta">
         <span class="label">(Portfolio ’26)</span>
         <span class="label hero__avail"><i class="dot"></i>Open to freelance &amp; full-time</span>
