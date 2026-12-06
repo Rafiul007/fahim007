@@ -288,6 +288,23 @@ function start() {
     });
   });
 
+  /* about: portrait wipes up (ends fully uncropped), copy follows */
+  gsap.from('.js-portrait img', {
+    clipPath: 'inset(100% 0% 0% 0%)', duration: 1.5, ease: 'expo.inOut', clearProps: 'clipPath',
+    scrollTrigger: { trigger: '.about', start: 'top 75%', once: true },
+  });
+  SplitText.create('.js-lines-about', {
+    type: 'lines', mask: 'lines', autoSplit: true,
+    onSplit: (self) => gsap.from(self.lines, {
+      yPercent: 110, duration: 1, stagger: 0.07, ease: 'expo.out',
+      scrollTrigger: { trigger: '.about__lead', start: 'top 85%', once: true },
+    }),
+  });
+  gsap.from('.about__facts > div', {
+    y: 20, autoAlpha: 0, duration: 0.8, stagger: 0.06, ease: 'power3.out',
+    scrollTrigger: { trigger: '.about__facts', start: 'top 88%', once: true },
+  });
+
   /* index rows */
   gsap.from('.row', {
     yPercent: 60, autoAlpha: 0, duration: 0.9, stagger: 0.04, ease: 'power3.out',
